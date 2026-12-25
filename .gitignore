@@ -1,0 +1,29 @@
+# Variables de entorno y claves
+.env
+.env.*
+/src/.env
+/src/.env.backup
+/src/.env.production
+/src/storage/*.key
+/src/auth.json
+
+# Dependencias (se instalan con composer/npm)
+/src/vendor/
+/src/node_modules/
+
+# Archivos compilados y temporales de Vite / Laravel
+/src/public/hot
+/src/public/build
+/src/public/storage
+/src/storage/logs/*.log
+/src/database/*.sqlite
+/src/bootstrap/cache/*.php
+!/src/bootstrap/cache/.gitignore
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.log
