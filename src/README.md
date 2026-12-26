@@ -1,58 +1,118 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# CashTrackr
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplicación web SaaS desarrollada con **Laravel 13**, **MySQL 8.0** y **Vite**, ejecutada en un entorno de desarrollo contenedorizado con **Docker** y **Docker Compose**.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Arquitectura del proyecto
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+El repositorio separa la infraestructura de Docker en la raíz y el código fuente de Laravel dentro de `src/`:
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```text
+cashtrackr/
+├── Dockerfile        # Imagen PHP 8.3 CLI + extensiones, Composer y Node.js/npm
+├── compose.yml       # Orquestación de servicios (app y db) y volúmenes
+├── .gitignore        # Exclusiones globales del repositorio
+├── README.md         # Documentación del proyecto
+└── src/              # Código fuente de la aplicación Laravel
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+### Servicios en `compose.yml`
 
-## Contributing
+| Servicio | Contenedor | Imagen / Build | Puertos (Host → Contenedor) | Descripción |
+| :--- | :--- | :--- | :--- | :--- |
+| `app` | `saas_app` | `Dockerfile` (PHP 8.3 + Node.js) | `8002:8000`, `5174:5173` | Aplicación Laravel y servidor de desarrollo Vite |
+| `db` | `saas_db` | `mysql:8.0` | `3310:3306` | Base de datos MySQL (`laravel_saas`) con volumen persistente |
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+---
 
-## Code of Conduct
+## Requisitos previos
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+* [Docker](https://docs.docker.com/get-docker/)
+* [Docker Compose](https://docs.docker.com/compose/)
 
-## Security Vulnerabilities
+---
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Instalación y puesta en marcha
 
-## License
+1. **Clonar el repositorio:**
+   ```bash
+   git clone [https://github.com/JuliofGarcia/cashtrackr.git](https://github.com/JuliofGarcia/cashtrackr.git)
+   cd cashtrackr
+   ```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+2. **Construir y levantar los contenedores:**
+   ```bash
+   docker compose up -d --build
+   ```
+
+3. **Instalar dependencias de PHP y Node.js:**
+   ```bash
+   docker compose exec app composer install
+   docker compose exec app npm install
+   ```
+
+4. **Configurar variables de entorno:**
+   ```bash
+   cp src/.env.example src/.env
+   ```
+   Edita `src/.env` y configura la conexión interna a MySQL (usando la misma contraseña definida en `compose.yml`):
+   ```env
+   DB_CONNECTION=mysql
+   DB_HOST=db
+   DB_PORT=3306
+   DB_DATABASE=laravel_saas
+   DB_USERNAME=root
+   DB_PASSWORD=tu_password
+   ```
+
+5. **Generar la clave de aplicación y ejecutar migraciones:**
+   ```bash
+   docker compose exec app php artisan key:generate
+   docker compose exec app php artisan migrate
+   ```
+
+6. **Iniciar Vite (en una terminal aparte mientras desarrollas):**
+   ```bash
+   docker compose exec app npm run dev
+   ```
+   > Vite está configurado en `src/vite.config.js` para escuchar en el puerto interno `5173` y exponer los assets/HMR hacia `http://localhost:5174`.
+
+---
+
+## Accesos locales
+
+* **Aplicación web:** `http://localhost:8002`
+* **Servidor Vite:** `http://localhost:5174`
+* **MySQL (cliente visual desde el host):** `127.0.0.1` · Puerto `3310` · Base de datos `laravel_saas`
+
+---
+
+## Comandos útiles
+
+```bash
+# Ver estado de los contenedores
+docker compose ps
+
+# Entrar a la terminal del contenedor app (para correr php artisan, composer o npm sin prefijo)
+docker compose exec app bash
+
+# Limpiar cachés de Laravel
+docker compose exec app php artisan optimize:clear
+
+# Corregir permisos de archivos generados desde Docker en Linux
+sudo chown -R "$USER:$USER" src/
+
+# Detener los contenedores conservando los datos de MySQL
+docker compose down
+```
+
+---
+
+## Estado actual del desarrollo
+
+* [x] Entorno Docker configurado (PHP 8.3, Composer, Node.js y MySQL 8.0)
+* [x] Instalación de Laravel en `src/`
+* [x] Conexión a MySQL y migraciones iniciales ejecutadas
+* [x] Configuración de Vite con HMR en el puerto `5174`
+* [ ] Desarrollo de módulos y funcionalidades principales de CashTrackr

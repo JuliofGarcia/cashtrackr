@@ -1,4 +1,13 @@
-@extends('layouts.base')
+@extends('layouts.auth')
+
+
+@section('title')
+Iniciar Sesión
+@endsection
+
+@section('auth-content')
+
+
 
 <form class="mt-14 space-y-5" novalidate>
     <div class="flex flex-col gap-2">
@@ -33,3 +42,4 @@
         class="bg-purple-950 hover:bg-purple-800 w-full p-3 rounded-lg text-white font-bold  text-xl cursor-pointer" 
     />
 </form>
+@endsection
